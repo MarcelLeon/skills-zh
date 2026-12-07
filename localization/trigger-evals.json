@@ -54,7 +54,11 @@
         "照这个 URL 的架构搭一个 Claude Managed Agent，但先区分官方与第三方来源，展示文件树、写路径和凭据去向，确认后再 ant apply：https://example.com/agent-playbook",
         "有 600 份供应商合同要分阶段抽取、交叉核验并汇总，一个 session 的 25 个子线程不够；请用 Claude Managed Agents dynamic workflows，说明 token 预算和关闭方式。",
         "把批量工单分类从 Claude Haiku 4.5 迁到 Haiku 5.5，清理 budget_tokens、temperature、assistant prefill 和旧 computer tool，并检查 preserved thinking 与 refusal。",
-        "Managed Agents 环境只允许 docs.example.cn，但 web search 还能返回其他域名；请按 limited allowed_hosts 和工具 domain 双重收紧，并默认关闭不用的网页工具。"
+        "Managed Agents 环境只允许 docs.example.cn，但 web search 还能返回其他域名；请按 limited allowed_hosts 和工具 domain 双重收紧，并默认关闭不用的网页工具。",
+        "运行 /claude-api api-version，把 services/agent/ 迁到 2026-10-21；先盘点 temperature、assistant document、citations 和 Admin API 字段，再集中列出需要我决定的项。",
+        "这套 Claude Agent harness 还保留旧模型的 12 轮上限、每步 reviewer、固定压缩阈值和重复 reminder；请做 harness-audit，只给报告与 proposed diff。",
+        "客服 Agent 的 p90 越来越慢，多轮后每次都上传完整历史；请用现有日志评估 Claude Message Threads、prompt caching 和并发工具，未经确认不要跑付费基准。",
+        "Claude 在 1920×1080 截图里返回的 bbox 点不到原图按钮，帮我按模型处理尺寸映射坐标，并把 API 与 Managed Agents spans 接到现有 OpenTelemetry traceparent。"
       ],
       "should_not_trigger": [
         "这个项目明确使用 OpenAI Responses API，帮我加一个 GPT 工具调用。",
@@ -65,7 +69,9 @@
         "只帮我把 Claude Code 本地 settings.json 的权限模式改成 acceptEdits，不涉及 Claude API 或 Managed Agents。",
         "这个 eval runner 只比较本地正则表达式和人工标注，不调用 Claude、Anthropic 或任何 LLM。",
         "只帮我总结这个 Managed Agents quickstart 页面讲了什么，不创建 Agent、不写配置，也不执行 ant apply。",
-        "在 GitHub Actions 里按变更目录动态生成 matrix workflow，不涉及 Claude、Anthropic 或任何 LLM。"
+        "在 GitHub Actions 里按变更目录动态生成 matrix workflow，不涉及 Claude、Anthropic 或任何 LLM。",
+        "给普通 Python Web 服务接 OpenTelemetry 和 traceparent，链路里没有 Claude、Anthropic 或任何 LLM 调用。",
+        "把公司内部 HTTP API 从 v1 升到 v2，处理分页字段和错误码；它不是 Anthropic API。"
       ]
     },
     "discernment-nudge": {
@@ -87,9 +93,14 @@
     "docx": {
       "should_trigger": [
         "把这份会议纪要整理成带目录、页码和统一标题样式的 Word 文档。",
-        "请在合同.docx 里用修订模式改付款条款，并给关键改动加批注。"
+        "请在合同.docx 里用修订模式改付款条款，并给关键改动加批注。",
+        "供应商发来的方案.docx 不确定是否安全，先用不会恢复符号链接的方式解包，修改后重新打包并做结构校验。",
+        "这份培训手册要放进云端协同编辑，统一标题层级和点引导目录，并检查压缩包里没有目录条目。"
       ],
-      "should_not_trigger": ["把这段会议纪要润色一下，直接在聊天里返回 Markdown。"]
+      "should_not_trigger": [
+        "把这段会议纪要润色一下，直接在聊天里返回 Markdown。",
+        "只检查这个 ZIP 里有没有符号链接，不读取或生成任何 Word 文档。"
+      ]
     },
     "frontend-design": {
       "should_trigger": [
@@ -113,23 +124,38 @@
     "mcp-builder": {
       "should_trigger": [
         "我要把公司工单 API 封装成 MCP Server，工具描述要让模型容易选对。",
-        "用 FastMCP 做一个中文知识库检索服务，并设计一组可评测的工具调用样例。"
+        "用 FastMCP 做一个中文知识库检索服务，并设计一组可评测的工具调用样例。",
+        "新建一个 TypeScript MCP server 接企业工单 API，用 @modelcontextprotocol/server v2 和 Zod 4，同时支持 stdio、Streamable HTTP、Bearer 鉴权和可执行 smoke test。",
+        "这个仓库的 package.json 还依赖 @modelcontextprotocol/sdk v1；请先说明 v2 迁移影响，再用官方 codemod 升级，修复 import、handler context 和类型检查，不能混用两套 SDK。"
       ],
-      "should_not_trigger": ["写一个普通 Flask REST API，不需要给模型调用。"]
+      "should_not_trigger": [
+        "写一个普通 Flask REST API，不需要给模型调用。",
+        "把现有 Express 4 服务升级到 Express 5，只处理路由和中间件兼容，不涉及 MCP、Agent 工具或模型调用。"
+      ]
     },
     "pdf": {
       "should_trigger": [
         "提取这份扫描版 PDF 的表格，OCR 后按页保留来源。",
-        "把三份 PDF 合并，加页码和水印，并检查最终渲染效果。"
+        "把三份 PDF 合并，加页码和水印，并检查最终渲染效果。",
+        "填写这份可编辑 PDF 表单，保留原字段并验证中文姓名没有乱码。",
+        "给财务报告.pdf 加密并限制复制，随后重新打开确认页数和权限设置。"
       ],
-      "should_not_trigger": ["把这段文字排版成网页，不需要 PDF。"]
+      "should_not_trigger": [
+        "把这段文字排版成网页，不需要 PDF。",
+        "只把浏览器打印样式改好，最终交付 HTML，不生成或读取 PDF。"
+      ]
     },
     "pptx": {
       "should_trigger": [
         "用公司模板把这份中文方案做成 12 页汇报 PPT，保留模板母版和讲稿备注。",
-        "分析 roadmap.pptx 每页内容，重排结构并输出一版可评审的演示稿。"
+        "分析 roadmap.pptx 每页内容，重排结构并输出一版可评审的演示稿。",
+        "新建一套可长期维护的路演 PPT，用统一主题、章节、命名 placeholder 和多种 layout，后续换品牌色时能整体更新。",
+        "把 deck.potx 里的标题、表格、图表数据、图片替代文本和讲稿备注全部抽出来，再核对模板中有没有残留占位词。"
       ],
-      "should_not_trigger": ["帮我列一个演讲提纲，暂时不需要做幻灯片。"]
+      "should_not_trigger": [
+        "帮我列一个演讲提纲，暂时不需要做幻灯片。",
+        "给网页组件定义一套 CSS theme 和 design tokens，不读取或交付 PPT。"
+      ]
     },
     "skill-creator": {
       "should_trigger": [
@@ -169,9 +195,14 @@
     "xlsx": {
       "should_trigger": [
         "整理下载目录里的销售台账.xlsx，补毛利率公式、条件格式和汇总图表。",
-        "这份 CSV 表头错位还有脏行，请清洗后交付一个能继续填报的 Excel 模板。"
+        "这份 CSV 表头错位还有脏行，请清洗后交付一个能继续填报的 Excel 模板。",
+        "这份财务模型有 XLOOKUP 和外部工作簿链接，回算时保留公式与缓存值，并把 not_computed 和受影响的依赖单元格列出来。",
+        "编辑现有报表.xlsx 前先检查里面的文本框、形状和切片器，不能因为 openpyxl 保存把这些对象丢掉。"
       ],
-      "should_not_trigger": ["把数据库查询结果做成一个 HTML 数据看板。"]
+      "should_not_trigger": [
+        "把数据库查询结果做成一个 HTML 数据看板。",
+        "在 PostgreSQL 里新增物化视图并做定时刷新，不需要生成电子表格。"
+      ]
     }
   }
 }

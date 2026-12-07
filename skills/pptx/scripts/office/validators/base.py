@@ -2,6 +2,7 @@
 Base validator with common validation logic for document files.
 """
 
+import os
 import re
 from pathlib import Path
 
@@ -10,7 +11,7 @@ from functools import lru_cache
 
 import lxml.etree
 
-from helpers import safe_extract
+from helpers import names_another_root, safe_extract
 
 
 @lru_cache(maxsize=None)
@@ -29,33 +30,33 @@ class BaseSchemaValidator:
     ]
 
     UNIQUE_ID_REQUIREMENTS = {
-        "comment": ("id", "file"),  
-        "commentrangestart": ("id", "file"),  
-        "commentrangeend": ("id", "file"),  
-        "bookmarkstart": ("id", "file"),  
-        "bookmarkend": ("id", "file"),  
-        "sldid": ("id", "file"),  
-        "sldmasterid": ("id", "global"),  
-        "sldlayoutid": ("id", "global"),  
-        "cm": ("authorid", "file"),  
-        "sheet": ("sheetid", "file"),  
-        "definedname": ("id", "file"),  
-        "cxnsp": ("id", "file"),  
-        "sp": ("id", "file"),  
-        "pic": ("id", "file"),  
-        "grpsp": ("id", "file"),  
+        "comment": ("id", "file"),
+        "commentrangestart": ("id", "file"),
+        "commentrangeend": ("id", "file"),
+        "bookmarkstart": ("id", "file"),
+        "bookmarkend": ("id", "file"),
+        "sldid": ("id", "file"),
+        "sldmasterid": ("id", "global"),
+        "sldlayoutid": ("id", "global"),
+        "cm": ("authorid", "file"),
+        "sheet": ("sheetid", "file"),
+        "definedname": ("id", "file"),
+        "cxnsp": ("id", "file"),
+        "sp": ("id", "file"),
+        "pic": ("id", "file"),
+        "grpsp": ("id", "file"),
     }
 
     EXCLUDED_ID_CONTAINERS = {
-        "sectionlst",  
+        "sectionlst",
     }
 
     ELEMENT_RELATIONSHIP_TYPES = {}
 
     SCHEMA_MAPPINGS = {
-        "word": "ISO-IEC29500-4_2016/wml.xsd",  
-        "ppt": "ISO-IEC29500-4_2016/pml.xsd",  
-        "xl": "ISO-IEC29500-4_2016/sml.xsd",  
+        "word": "ISO-IEC29500-4_2016/wml.xsd",
+        "ppt": "ISO-IEC29500-4_2016/pml.xsd",
+        "xl": "ISO-IEC29500-4_2016/sml.xsd",
         "[Content_Types].xml": "ecma/fouth-edition/opc-contentTypes.xsd",
         "app.xml": "ISO-IEC29500-4_2016/shared-documentPropertiesExtended.xsd",
         "core.xml": "ecma/fouth-edition/opc-coreProperties.xsd",
@@ -131,7 +132,7 @@ class BaseSchemaValidator:
             try:
                 content = xml_file.read_text(encoding="utf-8")
                 dom = defusedxml.minidom.parseString(content)
-                pending = []  
+                pending = []
 
                 for elem in dom.getElementsByTagName("*"):
                     local_name = elem.tagName.rsplit(":", 1)[-1]
@@ -192,7 +193,7 @@ class BaseSchemaValidator:
         for xml_file in self.xml_files:
             try:
                 root = lxml.etree.parse(str(xml_file)).getroot()
-                declared = set(root.nsmap.keys()) - {None}  
+                declared = set(root.nsmap.keys()) - {None}
 
                 for attr_val in [
                     v for k, v in root.attrib.items() if k.endswith("Ignorable")
@@ -217,12 +218,12 @@ class BaseSchemaValidator:
 
     def validate_unique_ids(self):
         errors = []
-        global_ids = {}  
+        global_ids = {}
 
         for xml_file in self.xml_files:
             try:
                 root = lxml.etree.parse(str(xml_file)).getroot()
-                file_ids = {}  
+                file_ids = {}
 
                 mc_elements = root.xpath(
                     ".//mc:AlternateContent", namespaces={"mc": self.MC_NAMESPACE}
@@ -323,7 +324,7 @@ class BaseSchemaValidator:
                 file_path.is_file()
                 and file_path.name != "[Content_Types].xml"
                 and not file_path.name.endswith(".rels")
-            ):  
+            ):
                 all_files.append(file_path.resolve())
 
         all_referenced_files = set()
@@ -351,7 +352,10 @@ class BaseSchemaValidator:
                         continue
                     if target and not target.startswith(
                         ("http", "mailto:")
-                    ):  
+                    ):
+                        if names_another_root(target.lstrip("/")):
+                            broken_refs.append((target, rel.sourceline))
+                            continue
                         if target.startswith("/"):
                             target_path = self.unpacked_dir / target.lstrip("/")
                         elif rels_file.name == ".rels":
@@ -360,9 +364,18 @@ class BaseSchemaValidator:
                             base_dir = rels_dir.parent
                             target_path = base_dir / target
 
+                        target_path = Path(os.path.normpath(target_path))
+                        if not target_path.is_relative_to(self.unpacked_dir):
+                            broken_refs.append((target, rel.sourceline))
+                            continue
+
                         try:
                             target_path = target_path.resolve()
-                            if target_path.exists() and target_path.is_file():
+                            if (
+                                target_path.is_relative_to(self.unpacked_dir)
+                                and target_path.exists()
+                                and target_path.is_file()
+                            ):
                                 referenced_files.add(target_path)
                                 all_referenced_files.add(target_path)
                             else:
@@ -498,7 +511,7 @@ class BaseSchemaValidator:
             return self.ELEMENT_RELATIONSHIP_TYPES[elem_lower]
 
         if elem_lower.endswith("id") and len(elem_lower) > 2:
-            prefix = elem_lower[:-2]  
+            prefix = elem_lower[:-2]
             if prefix.endswith("master"):
                 return prefix.lower()
             elif prefix.endswith("layout"):
@@ -509,7 +522,7 @@ class BaseSchemaValidator:
                 return prefix.lower()
 
         if elem_lower.endswith("reference") and len(elem_lower) > 9:
-            prefix = elem_lower[:-9]  
+            prefix = elem_lower[:-9]
             return prefix.lower()
 
         return None
@@ -545,11 +558,11 @@ class BaseSchemaValidator:
                 "sld",
                 "sldLayout",
                 "sldMaster",
-                "presentation",  
-                "document",  
+                "presentation",
+                "document",
                 "workbook",
-                "worksheet",  
-                "theme",  
+                "worksheet",
+                "theme",
             }
 
             media_extensions = {
@@ -587,7 +600,7 @@ class BaseSchemaValidator:
                         )
 
                 except Exception:
-                    continue  
+                    continue
 
             for file_path in all_files:
                 if file_path.suffix.lower() in {".xml", ".rels"}:
@@ -629,9 +642,9 @@ class BaseSchemaValidator:
         )
 
         if is_valid is None:
-            return None, set()  
+            return None, set()
         elif is_valid:
-            return True, set()  
+            return True, set()
 
         original_errors = self._get_original_file_errors(xml_file)
 
@@ -682,7 +695,7 @@ class BaseSchemaValidator:
                 continue
 
             new_errors.append(f"  {relative_path}: {len(new_file_errors)} new error(s)")
-            for error in list(new_file_errors)[:3]:  
+            for error in list(new_file_errors)[:3]:
                 new_errors.append(
                     f"    - {error[:250]}..." if len(error) > 250 else f"    - {error}"
                 )
@@ -778,13 +791,12 @@ class BaseSchemaValidator:
     def _validate_single_file_xsd(self, xml_file, base_path, schema_path=None):
         schema_path = schema_path or self._get_schema_path(xml_file)
         if not schema_path:
-            return None, None  
+            return None, None
 
         try:
             schema = _load_schema(str(schema_path))
 
-            with open(xml_file, "r") as f:
-                xml_doc = lxml.etree.parse(f)
+            xml_doc = lxml.etree.parse(str(xml_file))
 
             xml_doc, _ = self._remove_template_tags_from_text_nodes(xml_doc)
             xml_doc = self._preprocess_for_mc_ignorable(xml_doc)
