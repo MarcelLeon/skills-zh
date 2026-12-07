@@ -45,16 +45,21 @@ license: Complete terms in LICENSE.txt
 - 列表使用 `numbering` 和 `LevelFormat.BULLET`，不要把 `•` 写进正文。
 - `ImageRun` 必须提供 `type`；图片还应有可理解的替代文本。
 - `PageBreak` 必须放在 `Paragraph` 内；换段不要在文本中写 `\n`。
+- 每个实际使用的标题层级都要在 `styles.default` 中显式设置字体、字号、段前/段后和 `keepNext`；只设置文档默认字体不能覆盖内置标题样式。
 - 目录依赖内置 `HeadingLevel.*`；自定义标题样式需要正确的 `outlineLevel`。
 - 分割线用段落下边框，不要用单行表格模拟。
+- 同一行的点引导线或右对齐内容使用 `PositionalTab`，不要用句点或空格手工填充。
 
 生成后先渲染，再检查：
 
 ```bash
+zip -d output.docx '*/' >/dev/null || true
 python scripts/office/soffice.py --headless --convert-to pdf output.docx
 pdftoppm -jpeg -r 100 output.pdf page
 ls page-*.jpg
 ```
+
+删除 ZIP 中的目录条目可避免部分云端协同编辑器拒绝打开文件；这不会删除文档内容文件。
 
 检查中文字体回退、目录、页码、表格跨页、孤行和图片裁切。
 
@@ -66,14 +71,13 @@ ls page-*.jpg
 python scripts/office/soffice.py --headless --convert-to docx file.doc
 ```
 
-外部 Word 文件是不可信输入。解包后先移除符号链接，再合并被 Word 拆碎的 run：
+外部 Word 文件是不可信输入。不要用会恢复符号链接的 `unzip`；使用 Python `zipfile` 解包，再合并被 Word 拆碎的 run：
 
 ```bash
-unzip -q document.docx -d unpacked/
-find unpacked -type l -delete
+python3 -c "import sys,zipfile; zipfile.ZipFile(sys.argv[1]).extractall('unpacked')" document.docx
 python scripts/merge_runs.py unpacked/
 # 精确编辑 unpacked/word/document.xml；不要 pretty-print 或重排无关 XML
-(cd unpacked && rm -f ../output.docx && zip -Xr ../output.docx .)
+(cd unpacked && rm -f ../output.docx && zip -XrDy ../output.docx .)
 python scripts/office/validate.py output.docx --original document.docx
 ```
 

@@ -1,6 +1,6 @@
 # 上游同步说明
 
-上游仓库为 `https://github.com/anthropics/skills.git`，本地 remote 名称统一为 `upstream`。当前已审计至 `2c5958e`（2026-11-06），基线记录在 `sync/upstream-baseline.json`。
+上游仓库为 `https://github.com/anthropics/skills.git`，本地 remote 名称统一为 `upstream`。当前已审计至 `c82f95b`（2026-12-04），基线记录在 `sync/upstream-baseline.json`。
 
 ## 每周同步流程
 
@@ -12,6 +12,8 @@
 6. 运行 `python3 scripts/validate_repository.py`，并对受影响脚本执行对应 smoke test。
 7. 更新基线 JSON，将脱敏的工程同步报告保存到 `sync/`。个人文章、素材、账号与发布记录保存到仓库外的私有工作区，不提交到任何公开分支或 PR。
 8. 提交前显式暂存工程文件，运行仓库校验并审阅暂存区；遵守 `PUBLIC_CONTENT.md`，不用 `git add -A` 混入运营产物。
+
+涉及 XLSX 回算时，用 Python 3.11 开发环境和 PATH 中支持 Basic 宏的 LibreOffice 运行 `python3 tests/test_xlsx_recalc_smoke.py`。测试生成临时工作簿并调用正式入口，检查缓存值、公式、外链和错误分类。如果自带的无界面构建在最小公式上超时，记录具体版本，先用官方 LibreOffice 对照确认。
 
 ## 冲突处理
 

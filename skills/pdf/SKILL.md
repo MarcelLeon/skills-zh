@@ -9,7 +9,7 @@ license: Complete terms in LICENSE.txt
 ## 概览
 
 本技能覆盖常见 PDF 工作流（Python + 命令行）。  
-若要填写 PDF 表单，请额外阅读 [forms.md](forms.md)；更深入的扩展能力可看 [reference.md](reference.md)。
+若要填写 PDF 表单，请额外阅读 [FORMS.md](FORMS.md)；更深入的扩展能力可看 [REFERENCE.md](REFERENCE.md)。
 
 ## 中文任务 few-shot
 
@@ -263,10 +263,10 @@ with open("encrypted.pdf", "wb") as output:
 | 新建 PDF | `reportlab` |
 | 命令行流水线 | `qpdf`/`pdftotext` |
 | OCR | `pytesseract` + `pdf2image` |
-| 表单填写 | 先读 [forms.md](forms.md) |
+| 表单填写 | 先读 [FORMS.md](FORMS.md) |
 
 ## 下一步
 
-- 进阶技巧看 [reference.md](reference.md)
-- 表单填写严格按 [forms.md](forms.md)
+- 进阶技巧看 [REFERENCE.md](REFERENCE.md)
+- 表单填写严格按 [FORMS.md](FORMS.md)
 
