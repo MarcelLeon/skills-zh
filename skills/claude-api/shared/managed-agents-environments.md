@@ -4,13 +4,11 @@
 
 Creating a session requires an `environment_id`. Environments are **reusable configuration templates** for spinning up containers in Anthropic's infrastructure - you might create different environments for different use cases (e.g. data visualization vs web development, with different package sets). Anthropic handles scaling, container lifecycle, and work orchestration.
 
-**Environment names must be unique.** Creating an environment with an existing name returns 409.
-
 ### Networking
 
 | Network Policy   | Description                                                   |
 | ---------------- | ------------------------------------------------------------- |
-| `unrestricted`   | Full egress (except legal blocklist)                          |
+| `unrestricted`   | Full egress (except for a general safety blocklist)           |
 | `limited`        | Deny-by-default; opt in via `allowed_hosts` / `allow_package_managers` / `allow_mcp_servers` |
 
 ```json
@@ -24,7 +22,7 @@ Creating a session requires an `environment_id`. Environments are **reusable con
 }
 ```
 
-All three `limited` fields are optional. `allow_package_managers` (default `false`) permits PyPI/npm/etc.; `allow_mcp_servers` (default `false`) permits the agent's configured MCP server endpoints without listing them in `allowed_hosts`.
+All three `limited` fields are optional. `allow_package_managers` (default `false`) permits PyPI/npm/etc.; `allow_mcp_servers` (default `false`) permits the agent's configured MCP server endpoints without listing them in `allowed_hosts`. In `allowed_hosts`, a bare hostname matches that exact host: `example.com` does not match `www.example.com`. `*.example.com` matches every subdomain of `example.com`, but not `example.com` itself.
 
 **MCP caveat:** Under `limited` networking, either set `allow_mcp_servers: true` or add each MCP server domain to `allowed_hosts`. Otherwise creating a session for an agent that declares those servers fails with a 400 naming the blocked hosts.
 
@@ -55,7 +53,7 @@ To run tool execution in **your own infrastructure** instead of Anthropic's, set
 | Operation        | Method   | Path                                       | Notes |
 | ---------------- | -------- | ------------------------------------------ | ----- |
 | Create           | `POST`   | `/v1/environments`                         | |
-| List             | `GET`    | `/v1/environments`                         | Paginated (`limit`, `after_id`, `before_id`) |
+| List             | `GET`    | `/v1/environments`                         | Paginated (`limit`, `page`) |
 | Get              | `GET`    | `/v1/environments/{id}`                    | |
 | Update           | `POST`   | `/v1/environments/{id}`                    | Changes apply only to **new** containers; existing sessions keep their original config |
 | Delete           | `DELETE` | `/v1/environments/{id}`                    | Returns 204. |
@@ -87,7 +85,9 @@ const session = await client.beta.sessions.create({
 });
 ```
 
-**`mount_path` is optional**; when set, it should be absolute and is rooted under the session's uploads directory: `/data.csv` lands at `/mnt/session/uploads/data.csv`. Without it, the file lands at `/mnt/session/uploads/<file_id>`. A prompt that points the agent at the file should use the full `/mnt/session/uploads/...` path. Parent directories are created automatically. Agent working directory defaults to `/workspace`. Files are mounted read-only - the agent writes modified versions to new paths.
+**A file's `mount_path` is rooted under `/mnt/session/uploads/`:** `mount_path: "/data.csv"` puts the file at `/mnt/session/uploads/data.csv`, not at `/data.csv`.
+
+`mount_path` is optional; when set, it should be absolute. Without it, the file lands at `/mnt/session/uploads/<file_id>`. A prompt that points the agent at the file should use the full `/mnt/session/uploads/...` path. Parent directories are created automatically. Agent working directory defaults to `/workspace`. Files are mounted read-only - the agent writes modified versions to new paths.
 
 ### Session outputs (output - agent -> host)
 
@@ -99,6 +99,7 @@ for await (const f of client.beta.files.list({
   scope_id: session.id,
   betas: ["managed-agents-2026-04-01"],
 })) {
+  if (!f.downloadable) continue; // the list also holds the files you mounted
   console.log(f.filename, f.size_bytes);
   const resp = await client.beta.files.download(f.id);
   const text = await resp.text();
@@ -106,6 +107,7 @@ for await (const f of client.beta.files.list({
 ```
 
 **Requirements:**
+- A self-hosted sandbox has no `/mnt/session/outputs/`, and its worker doesn't upload deliverables. There, name an output directory under the working directory in the agent's system prompt (by its full path), and collect the files yourself.
 - The `write` tool (or `bash`) must be enabled for the agent to create output files.
 - Session-scoped `files.list` / `files.download` captures outputs written to `/mnt/session/outputs/`.
 - The filter parameter is **`scope_id`** (REST query param `?scope_id=<session_id>`). Filtering by `scope_id` requires the `managed-agents-2026-04-01` header, which `client.beta.files` does not add, so pass `betas: ["managed-agents-2026-04-01"]` explicitly (on raw HTTP, send `anthropic-beta: managed-agents-2026-04-01`); the list call uses the `beta` files namespace only to pass that header, and upload and download also work on `client.files`. Requires `@anthropic-ai/sdk` >= 0.88.0 / `anthropic` (Python) >= 0.92.0 - older versions don't type `scope_id`. In the `ant` CLI, use `ant beta:files list --scope-id <session_id> --beta managed-agents-2026-04-01`.
@@ -149,7 +151,7 @@ Repositories are attached for the lifetime of the session - to change which repo
 const agent = await client.beta.agents.create(
   {
     name: 'GitHub Agent',
-    model: 'claude-opus-5-5',
+    model: 'claude-opus-5-6',
     mcp_servers: [
       { type: 'url', name: 'github', url: 'https://api.githubcopilot.com/mcp/' },
     ],
@@ -190,7 +192,7 @@ import os
 
 agent = client.beta.agents.create(
     name="GitHub Agent",
-    model="claude-opus-5-5",
+    model="claude-opus-5-6",
     mcp_servers=[{
         "type": "url",
         "name": "github",

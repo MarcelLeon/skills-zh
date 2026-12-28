@@ -1,7 +1,7 @@
 ---
 name: xlsx
 description: "当电子表格是主要输入或交付物时必须使用本技能。适用于打开、读取、清洗、修复、编辑或创建 .xlsx、.xlsm、.xltx、.csv、.tsv，包括中文销售台账、预算表、排期表、数据清洗、补公式、格式化、图表和模板更新。用户只说“下载目录里那个表”“把脏 CSV 整成 Excel”也应触发。若主要产物是 Word、HTML、独立 Python 脚本、数据库流水线或 Google Sheets API，则不要触发。"
-license: Proprietary. LICENSE.txt has complete terms
+license: Complete terms in LICENSE.txt
 ---
 
 # XLSX 创建、编辑与分析
@@ -32,7 +32,7 @@ license: Proprietary. LICENSE.txt has complete terms
 - 公式必须写入 Excel，不把 Python 计算结果硬编码成静态值。
 - 所有假设和硬编码数字应在可见位置说明来源；用户提供的数据明确标注“来源：用户提供”。
 - 用户要继续填写的空模板需要短图例和一行格式示例；编辑已有文件时不要擅自添加。
-- 交付前 `recalc.py` 必须达到零公式错误。
+- 交付前 `recalc.py` 必须达到零公式错误；唯一例外是已识别并向用户说明的 `not_computed` 公式。
 
 ## 通用工作流
 
@@ -50,11 +50,15 @@ license: Proprietary. LICENSE.txt has complete terms
 python scripts/recalc.py output.xlsx
 ```
 
-脚本会原地改写工作簿，并输出 JSON：
+LibreOffice 在副本上计算公式，脚本只把计算值写回目标工作簿，并输出 JSON：
 
-- `status: success`：公式已回算且没有已识别错误。
+- `status: success`：没有报告公式错误。仍需读取 `not_computed`，确认需要交付的公式及其依赖数据已经更新。
 - `status: errors_found`：进程仍可能退出 0，必须读取 `total_errors` 和 `error_summary`。
 - 出现 `error` 字段而不是 `status`：没有完成回算。
+
+`not_computed` 列出 LibreOffice 无法求值的公式，例如 `_xlfn.XLOOKUP`、`_xlfn.LET` 或外部工作簿链接。它们会保留原公式以及已有缓存值；经 openpyxl 保存后缓存通常为空，只有 Excel 打开后才能得到新值。依赖这些单元格的正常公式可能显示 `#NAME?`，`IFERROR` 等保护公式也可能暂时使用 fallback。交付时必须说明未计算范围和缓存可能过期；修改 sheet XML 中的公式后还要删除对应 `<v>`，否则旧值会被列为 `not_computed` 而不是错误。
+
+依赖缺失外链的公式也可能写出一个没有报错的临时数字。例如外部值为空时，下游的 `=B1+1` 可能缓存为 `1`。外部源恢复并重算前，核对这些下游结果，避免将临时值当作业务结果交付。
 
 绿色回算只证明公式能求值，不证明业务引用正确。抽查至少 2–3 个关键公式的行列和边界。
 
@@ -75,6 +79,8 @@ python scripts/recalc.py output.xlsx
 
 查找使用 `INDEX`/`MATCH`，排序、筛选和去重在 Python 中完成后再写入单元格。
 
+缺少右括号会被报告为 `unbalanced brackets`；但参数不足（如 `=ROUND(A1)`）LibreOffice 可能仍返回值，而 Excel 可能修复文件，不能只依赖回算结果判断语法正确。
+
 ## openpyxl 高风险点
 
 - 同时拿公式和值需要加载两次；一次加载无法兼得。
@@ -84,17 +90,23 @@ python scripts/recalc.py output.xlsx
 - `.xlsm` 必须使用 `keep_vba=True`，否则宏会丢失。
 - 含空格的 sheet 名在公式中必须加单引号，如 `='参数 输入'!$B$5`。
 - 修改现有文件时先识别其输入颜色/填充，只写指定区域，不覆盖原公式。
+- 保存上传文件会丢失文本框、形状和切片器；先检查 `xl/drawings/` 是否含 `<xdr:sp `、是否存在 `xl/slicers/`，若存在则告知用户或直接编辑 sheet XML。
+- openpyxl 不会修复畸形工作簿，例如未闭合的数字格式引号、以 `=` 开头的 defined name、重复或空表头；Excel 仍可能提示修复。
+- 单元格内部分加粗/斜体只有 `load_workbook(rich_text=True)` 才能保留，此时 `.value` 是 `CellRichText`。
+- 每个新公式都显式设置 `number_format`，否则日期、百分比或货币会显示成原始数值。
+- 新图表显式关闭 `roundedCorners`，对图例和各级标题设置 `.overlay = False`；有坐标轴的图表还要把 `x_axis.delete`、`y_axis.delete` 设为 `False`。
+- 使用 `DateAxis` 时设置 `chart.y_axis.crossAx = 500`，避免 Excel 修复文件。
 
 ### 外部链接
 
-公式如 `='[1]Returns Analysis'!$B$2` 指向外部文件。openpyxl 保存后可能丢失原缓存值，LibreOffice 无法解析时会写入 `#NAME?` 并删除链接。
+公式如 `='[1]Returns Analysis'!$B$2` 指向外部文件。openpyxl 保存后可能丢失原缓存值。新版回算在副本上解析此类引用，把未计算的引用报告为 `not_computed`，并保留目标工作簿中的外链、公式和已有缓存。
 
 遇到外部链接时：
 
 1. 在修改前读取并保存原缓存值。
 2. 不要直接覆盖原文件。
 3. 明确说明外部依赖是否可用。
-4. 只有用户接受链接丢失风险时才使用 `recalc.py --force`。
+4. 运行常规 `recalc.py`，核对所有 `not_computed` 项和依赖它们的结果。`--force` 仅为兼容旧调用而保留，当前不改变行为。
 
 ## 财务模型默认约定
 
@@ -118,6 +130,7 @@ python scripts/recalc.py output.xlsx
 随后检查：
 
 - `total_errors == 0`
+- `not_computed` 已逐项说明，或确认为空
 - 关键公式引用正确
 - sheet 名、列名、日期和数值格式符合用户要求
 - 图表数据范围和图例正确
