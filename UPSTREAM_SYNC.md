@@ -1,6 +1,6 @@
 # 上游同步说明
 
-上游仓库为 `https://github.com/anthropics/skills.git`，本地 remote 名称统一为 `upstream`。当前已审计至 `c82f95b`（2026-12-04），基线记录在 `sync/upstream-baseline.json`。
+上游仓库为 `https://github.com/anthropics/skills.git`，本地 remote 名称统一为 `upstream`。当前已审计至 `719bc4d`（2026-12-22），基线记录在 `sync/upstream-baseline.json`。
 
 ## 每周同步流程
 

@@ -4,7 +4,7 @@
 
 这是 [Anthropic Agent Skills](https://github.com/anthropics/skills) 的中文本土化维护版本。项目不以逐句翻译为目标，而是让 Skill 更容易被中文用户自然触发，并在中文开发、办公和内容场景中给出可执行结果。
 
-当前包含 19 个 Skill，已审计至上游 `c82f95b`（2026-12-04）。
+当前包含 19 个 Skill，已审计至上游 `719bc4d`（2026-12-22）。
 
 ## 本项目做了什么
 
@@ -14,7 +14,7 @@
 - **上游能力同步**：脚本、安全修复、许可证和事实性技术参考尽量忠于官方版本。
 - **持续验收**：校验 Skill frontmatter、插件清单、同步基线和中文触发评测集。
 
-当前候选同步包含四部分：`mcp-builder` 的 TypeScript SDK v2 指南；四个 Office Skill 的 Apache 2.0 许可证迁移；DOCX/PPTX/XLSX 的安全解包、结构校验与可编辑交付增强；以及 `claude-api` 的 API 2026-10-21 迁移、Fable 5.2、harness audit、延迟优化/Message Threads、视觉坐标、OpenTelemetry 与多语言 SDK 示例。中文入口按真实任务重新组织路由和边界，不用英文 `SKILL.md` 覆盖既有本土化。
+本周更新 `claude-api` 的 Opus/Sonnet 5.6 迁移、Messages API 与 Managed Agents 的异步工具、Files/Skills GA 迁移、User Profiles 和 Terraform 参考。SDK 指南新增 Rust、C# Managed Agents、Ruby 批处理与 Files API。中文示例涵盖长构建结果回填、审批期间的工具处理、文件分页和多租户请求归因。
 
 详细规则见 [LOCALIZATION.md](LOCALIZATION.md)，同步方法见 [UPSTREAM_SYNC.md](UPSTREAM_SYNC.md)。
 公开仓库只保留 Skill 源码、通用示例和脱敏的工程验证证据。个人文章、素材与发布记录保存在仓库外；边界见 [PUBLIC_CONTENT.md](PUBLIC_CONTENT.md)。
@@ -107,6 +107,6 @@ python3 scripts/validate_repository.py
 
 ## English summary
 
-skills-zh is a Chinese-localized adaptation of Anthropic Agent Skills. It preserves upstream scripts and factual references while redesigning triggers, examples, workflows, and acceptance checks for natural Chinese usage. The repository currently contains 19 skills and is reviewed against upstream commit `c82f95b`.
+skills-zh is a Chinese-localized adaptation of Anthropic Agent Skills. It preserves upstream scripts and factual references while redesigning triggers, examples, workflows, and acceptance checks for natural Chinese usage. The repository currently contains 19 skills and is reviewed against upstream commit `719bc4d`.
 
 See [LOCALIZATION.md](LOCALIZATION.md) for the localization contract and [UPSTREAM_SYNC.md](UPSTREAM_SYNC.md) for the weekly synchronization workflow.

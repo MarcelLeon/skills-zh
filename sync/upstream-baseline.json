@@ -1,15 +1,15 @@
 {
   "upstream": "https://github.com/anthropics/skills.git",
   "branch": "main",
-  "reviewed_commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
-  "reviewed_at": "2026-12-07",
+  "reviewed_commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+  "reviewed_at": "2026-12-28",
   "policy": "scripts-and-factual-references-upstream-faithful; skill-entrypoints-cn-localized",
   "skills": {
     "academy-guide": "c82f95bc9d46711013adb11f692bcd915f559ce0",
     "algorithmic-art": "c82f95bc9d46711013adb11f692bcd915f559ce0",
     "brand-guidelines": "c82f95bc9d46711013adb11f692bcd915f559ce0",
     "canvas-design": "c82f95bc9d46711013adb11f692bcd915f559ce0",
-    "claude-api": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+    "claude-api": "719bc4d770751e89b8937629f83a2f87bcdef070",
     "discernment-nudge": "c82f95bc9d46711013adb11f692bcd915f559ce0",
     "doc-coauthoring": "c82f95bc9d46711013adb11f692bcd915f559ce0",
     "docx": "c82f95bc9d46711013adb11f692bcd915f559ce0",
